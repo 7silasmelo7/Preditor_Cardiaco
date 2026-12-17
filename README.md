@@ -17,6 +17,7 @@ Aplicação de apoio à classificação de **doença arterial coronariana (DAC)*
 ## Estrutura do Projeto
 
 ```text
+```text
 mvp_doenca_cardiaca/
 ├── api/
 │   ├── .pytest_cache/
@@ -33,8 +34,11 @@ mvp_doenca_cardiaca/
 │   ├── MachineLearning/
 │   │   ├── data/
 │   │   │   └── test_dataset_cardiaco.csv
-│   │   └── models/
-│   │       └── pipeline_cardiaco.pkl
+│   │   ├── models/
+│   │   │   └── pipeline_cardiaco.pkl
+│   │   └── notebooks/
+│   │       ├── Doença_cardíaca.ipynb
+│   │       └── doença_cardíaca.py
 │   ├── model/
 │   │   ├── __init__.py
 │   │   ├── avaliador.py
@@ -55,6 +59,8 @@ mvp_doenca_cardiaca/
 │   ├── scripts.js
 │   └── styles.css
 └── README.md
+```
+
 ```
 
 
