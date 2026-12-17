@@ -36,7 +36,7 @@ import numpy as np
 """#Carga do Dataset"""
 
 # Informa a URL de importação do dataset
-url = "https://raw.githubusercontent.com/7silasmelo7/dados_cliente_bancario/refs/heads/main/doenca_coronaria.csv"
+url = "https://raw.githubusercontent.com/7silasmelo7/Preditor_Cardiaco/refs/heads/main/api/MachineLearning/data/test_dataset_cardiaco.csv"
 
 # Lê o arquivo
 dataset = pd.read_csv(url, delimiter=',')
@@ -305,11 +305,12 @@ Nesta etapa, simulei **5 novos registros não vistos** (`num_novos_registros = 5
    - Exibindo os dados brutos gerados e aplicados na padronização com o `scaler` já ajustado anteriormente (`scaler.transform(X_entrada)`), gerando `rescaledEntradaX` pronto para ser passado ao método `.predict(...)` do modelo.
 """
 
-# Identifica automaticamente os atributos preditivos (excluindo a coluna target 'num')
-atributos = [col for col in dataset.columns if col != 'num']
+# Identifica automaticamente os atributos preditivos (excluindo a coluna target real, que é 'target' no dataset)
+alvo_col = 'target' if 'target' in dataset.columns else 'num'
+atributos = [col for col in dataset.columns if col != alvo_col]
 
 # Define a quantidade de novos registros aleatórios que deseja gerar
-num_novos_registros = 5
+um_novos_registros = 5
 
 # Cria um gerador de dados aleatórios baseado nos limites mínimos e máximos reais de cada coluna
 np.random.seed(7)
@@ -343,93 +344,3 @@ print(rescaledEntradaX)
 # Predição de classes dos dados de entrada
 saidas = model.predict(rescaledEntradaX)
 print(saidas)
-
-import joblib
-import numpy as np
-import pandas as pd
-from sklearn.impute import SimpleImputer
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
-from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
-from sklearn.naive_bayes import GaussianNB
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import MinMaxScaler, StandardScaler
-from sklearn.svm import SVC
-from sklearn.tree import DecisionTreeClassifier
-
-# 1. Carregamento e definição do alvo binário (0 vs > 0)
-url = "https://raw.githubusercontent.com/7silasmelo7/dados_cliente_bancario/refs/heads/main/doenca_coronaria.csv"
-# Ajuste o nome da coluna alvo conforme o CSV (ex.: 'num' ou 'target')
-alvo_col = "num" if "num" in dataset.columns else "target"
-y = (dataset[alvo_col] > 0).astype(int)
-X = dataset.drop(columns=[alvo_col])
-
-# Separação treino/teste preservando proporção das classes
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
-
-# 2. Comparação de modelos base com validação cruzada estratificada
-cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-
-modelos_base = {
-    "KNN": KNeighborsClassifier(),
-    "CART": DecisionTreeClassifier(random_state=42),
-    "NB": GaussianNB(),
-    "SVM": SVC(random_state=42),
-}
-
-escaladores = {
-    "sem_escala": None,
-    "StandardScaler": StandardScaler(),
-    "MinMaxScaler": MinMaxScaler(),
-}
-
-for nome_esc, esc in escaladores.items():
-    for nome_mod, clf in modelos_base.items():
-        passos = [("imputer", SimpleImputer(strategy="median"))]
-        if esc is not None:
-            passos.append(("scaler", esc))
-        passos.append(("model", clf))
-        pipe = Pipeline(passos)
-
-        f1_scores = []
-        for train_idx, val_idx in cv.split(X_train, y_train):
-            pipe.fit(X_train.iloc[train_idx], y_train.iloc[train_idx])
-            preds = pipe.predict(X_train.iloc[val_idx])
-            f1_scores.append(f1_score(y_train.iloc[val_idx], preds, zero_division=0))
-        print(f"[{nome_esc} | {nome_mod}] F1 médio CV: {np.mean(f1_scores):.4f}")
-
-# 3. Otimização de hiperparâmetros (GridSearchCV) no pipeline com StandardScaler + KNN
-pipeline_knn = Pipeline([
-    ("imputer", SimpleImputer(strategy="median")),
-    ("scaler", StandardScaler()),
-    ("knn", KNeighborsClassifier()),
-])
-
-param_grid = {
-    "knn__n_neighbors": [3, 5, 7, 11, 15, 17],
-    "knn__metric": ["euclidean", "manhattan", "minkowski"],
-    "knn__weights": ["uniform", "distance"],
-}
-
-grid = GridSearchCV(
-    estimator=pipeline_knn,
-    param_grid=param_grid,
-    scoring="f1",
-    cv=cv,
-    n_jobs=-1,
-)
-grid.fit(X_train, y_train)
-
-melhor_modelo = grid.best_estimator_
-print("Melhores parâmetros:", grid.best_params_)
-
-# 4. Avaliação no conjunto de teste e exportação do pipeline completo
-y_pred = melhor_modelo.predict(X_test)
-print("Accuracy :", accuracy_score(y_test, y_pred))
-print("Precision:", precision_score(y_test, y_pred, zero_division=0))
-print("Recall   :", recall_score(y_test, y_pred, zero_division=0))
-print("F1       :", f1_score(y_test, y_pred, zero_division=0))
-
-joblib.dump(melhor_modelo, "pipeline_cardiaco.pkl")

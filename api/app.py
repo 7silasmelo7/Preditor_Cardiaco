@@ -97,5 +97,5 @@ def index():
 
 
 if __name__ == "__main__":
-    # Porta 5000 evita conflitos comuns de permissão em portas restritas no Windows
+    
     app.run(host="127.0.0.1", port=5000, debug=True)
