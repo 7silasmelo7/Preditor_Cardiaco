@@ -70,11 +70,13 @@ mvp_doenca_cardiaca/
 ### 1. Ambiente e dependências
 Ative o ambiente virtual (`.venv`) e instale as dependências listadas em `api/requirements.txt`.
 
-### 1.1 Ambiente virtual
+#### 1.1 Ambiente virtual
 
 ```
 .venv\Scripts\activate.bat
 ```
+
+
 
 ### 2. Testes com `pytest`
 Na pasta `api/`, execute `pytest -v` para validar o carregamento do dataset de teste, o pipeline/modelo e as métricas de avaliação.
