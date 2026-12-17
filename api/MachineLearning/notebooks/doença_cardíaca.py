@@ -246,14 +246,14 @@ for name, model in pipelines:
 
 """#Finalização do Modelo
 
-Nesta etapa, utilizei a configuração vencedora identificada na etapa de *tuning* (**KNN** com `metric='manhattan'` e `n_neighbors=19` sobre dados padronizados) para treinar o modelo final e medir sua capacidade de generalização em dados nunca vistos (`X_test`, `y_test`):
+Nesta etapa, utilizei a configuração vencedora identificada na etapa de *tuning* (**KNN** com `metric='euclidean'` e `n_neighbors=11` sobre dados padronizados) para treinar o modelo final e medir sua capacidade de generalização em dados nunca vistos (`X_test`, `y_test`):
 
 1. **Ajuste do `StandardScaler` e padronização do treino**:
    - Ajustei o `StandardScaler` **exclusivamente no conjunto de treino** (`StandardScaler().fit(X_train)`) para calcular as médias e o desvio padrão das variáveis sem qualquer contato com o conjunto de teste.
    - Em seguida, transformamos `X_train` (`rescaledX = scaler.transform(X_train)`) para colocar todas as features na mesma escala.
 
 2. **Treinamento do modelo KNN final**:
-   - Instanciei `KNeighborsClassifier(metric='manhattan', n_neighbors=19)` e treinamos o classificador (`model.fit(rescaledX, y_train)`) com todo o conjunto de treino padronizado.
+   - Instanciei `KNeighborsClassifier(metric='euclidean', n_neighbors=11)` e treinamos o classificador (`model.fit(rescaledX, y_train)`) com todo o conjunto de treino padronizado.
 
 3. **Avaliação no conjunto de teste (`X_test`, `y_test`)**:
    - Apliquei a **mesma transformação ajustada no treino** ao conjunto de teste (`rescaledTestX = scaler.transform(X_test)`), garantindo consistência de escala e evitando *data leakage*.
@@ -265,7 +265,7 @@ Nesta etapa, utilizei a configuração vencedora identificada na etapa de *tunin
 # Preparação do modelo
 scaler = StandardScaler().fit(X_train) # ajuste do scaler com o conjunto de treino
 rescaledX = scaler.transform(X_train) # aplicação da padronização no conjunto de treino
-model = KNeighborsClassifier(metric='manhattan', n_neighbors=19)
+model = KNeighborsClassifier(metric='euclidean', n_neighbors=11)
 model.fit(rescaledX, y_train)
 
 # Estimativa da acurácia no conjunto de teste
@@ -310,7 +310,7 @@ alvo_col = 'target' if 'target' in dataset.columns else 'num'
 atributos = [col for col in dataset.columns if col != alvo_col]
 
 # Define a quantidade de novos registros aleatórios que deseja gerar
-um_novos_registros = 5
+num_novos_registros = 5
 
 # Cria um gerador de dados aleatórios baseado nos limites mínimos e máximos reais de cada coluna
 np.random.seed(7)
