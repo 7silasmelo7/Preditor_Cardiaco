@@ -70,19 +70,38 @@ mvp_doenca_cardiaca/
 ### 1. Ambiente e dependências
 Ative o ambiente virtual (`.venv`) e instale as dependências listadas em `api/requirements.txt`.
 
-#### 1.1 Ambiente virtual
+### 1.1. Ambiente virtual
 
 ```
 .venv\Scripts\activate.bat
 ```
+### 1.2. Dependências
 
+```
+pip install -r requirements.txt
+```
 
 
 ### 2. Testes com `pytest`
 Na pasta `api/`, execute `pytest -v` para validar o carregamento do dataset de teste, o pipeline/modelo e as métricas de avaliação.
 
+### 2.1. API
+```
+cd api
+```
+### 2.2. PYTEST
+```
+pytest -v
+```
+
+
 ### 3. API e Interface Estática
 Inicie a API em `http://127.0.0.1:5000` (`api/app.py`) e abra `api/front/index.html` no navegador para testar `/health`, enviar consultas a `/predict` e acompanhar os registros em `/pacientes`.
+
+### 3.1. Ativar API
+```
+python app.py
+```
 
 ## Aviso Legal e Clínico
 
