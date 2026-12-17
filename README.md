@@ -16,8 +16,7 @@ Aplicação de apoio à classificação de **doença arterial coronariana (DAC)*
 
 ## Estrutura do Projeto
 
-```text
-```text
+```
 mvp_doenca_cardiaca/
 ├── api/
 │   ├── .pytest_cache/
@@ -61,7 +60,6 @@ mvp_doenca_cardiaca/
 └── README.md
 ```
 
-```
 
 
 ## Pipeline de Machine Learning
