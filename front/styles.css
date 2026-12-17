@@ -1,0 +1,229 @@
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --border: #334155;
+  --error: #f87171;
+  --ok: #4ade80;
+
+  /* Cores dos botões (altere aqui para personalizar) */
+  --btn-primary-bg: #29b6f6;
+  --btn-primary-hover: #039be5;
+  --btn-primary-active: #0288d1;
+  --btn-primary-text: #08121e;
+
+  --btn-secondary-bg: transparent;
+  --btn-secondary-hover: rgba(255, 255, 255, 0.06);
+  --btn-secondary-border: var(--border);
+  --btn-secondary-text: var(--text);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding: 2rem 1rem;
+}
+
+.container {
+  max-width: 780px;
+  margin: 0 auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.75rem;
+}
+
+h1 {
+  margin: 0 0 0.4rem;
+  font-size: 1.5rem;
+}
+
+.subtitle {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+}
+
+.status-banner {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  margin-bottom: 1.25rem;
+  font-size: 0.9rem;
+  border: 1px solid transparent;
+}
+
+.status-checking {
+  background: #0f172a;
+  color: #cbd5e1;
+  border-color: #475569;
+}
+
+.status-online {
+  background: rgba(74, 222, 128, 0.12);
+  color: #86efac;
+  border-color: #22c55e;
+}
+
+.status-offline {
+  background: rgba(248, 113, 113, 0.14);
+  color: #fca5a5;
+  border-color: #ef4444;
+}
+
+.patient-name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.patient-name-field label {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field label {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.field input,
+.field select,
+.patient-name-field input {
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.field input:focus,
+.field select:focus,
+.patient-name-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+button {
+  padding: 0.65rem 1.25rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+button:hover {
+  background-color: var(--btn-primary-hover);
+}
+
+button:active {
+  background-color: var(--btn-primary-active);
+}
+
+button.secondary,
+#btn-clear {
+  background-color: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
+  border-color: var(--btn-secondary-border);
+}
+
+button.secondary:hover,
+#btn-clear:hover {
+  background-color: var(--btn-secondary-hover);
+}
+
+.result {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.result.error {
+  border-color: var(--error);
+}
+
+.result.ok {
+  border-color: var(--ok);
+}
+
+.hidden {
+  display: none;
+}
+
+pre {
+  margin: 0.5rem 0 0;
+  white-space: pre-wrap;
+  color: var(--muted);
+}
+
+.history-box {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.history-box h2 {
+  margin: 0 0 0.85rem;
+  font-size: 1.15rem;
+}
+
+.pacientes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.paciente-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.paciente-item small {
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+  margin: 0;
+}

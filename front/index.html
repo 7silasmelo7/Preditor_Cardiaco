@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MVP — Classificação de Doença Coronária</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Classificação de Doença Coronária</h1>
+    <p class="subtitle">Informe os dados clínicos para gerar a previsão e salvar no banco de dados.</p>
+
+    <div id="api-status" class="status-banner status-checking" role="status">
+      Verificando conexão com a API...
+    </div>
+
+    <form id="predict-form">
+      <div class="field patient-name-field">
+        <label for="paciente-nome">Identificação / Nome do paciente (opcional)</label>
+        <input
+          type="text"
+          id="paciente-nome"
+          name="name"
+          placeholder="Ex.: Paciente 01"
+        />
+      </div>
+
+      <div id="fields-container" class="grid"></div>
+
+      <div class="actions">
+        <button type="submit" id="btn-submit">Prever e Salvar</button>
+        <button type="button" id="btn-clear" class="secondary">Limpar</button>
+      </div>
+    </form>
+
+    <section id="result-box" class="result hidden" aria-live="polite">
+      <h2>Resultado da Previsão</h2>
+      <p id="result-text"></p>
+      <pre id="result-raw"></pre>
+    </section>
+
+    <section class="history-box" aria-live="polite">
+      <h2>Registros Salvos no Banco</h2>
+      <div id="pacientes-lista" class="pacientes-lista">
+        <p class="muted">Carregando registros...</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="scripts.js"></script>
+</body>
+</html>
