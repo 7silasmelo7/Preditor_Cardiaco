@@ -73,7 +73,7 @@ Ative o ambiente virtual (`.venv`) e instale as dependências listadas em `api/r
 ### 1.1. Ambiente virtual
 
 ```
-.venv\Scripts\activate.bat
+.venv\Scripts\activate
 ```
 ### 1.2. Dependências
 
