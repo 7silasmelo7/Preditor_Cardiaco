@@ -9,7 +9,7 @@ Original file is located at
 #Configuração do ambiente
 """
 
-# configuração para não exibir os warnings
+# Configuração para não exibir os warnings
 import warnings
 warnings.filterwarnings("ignore")
 
@@ -17,21 +17,22 @@ warnings.filterwarnings("ignore")
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
-from sklearn.preprocessing import StandardScaler
-from sklearn.preprocessing import MinMaxScaler
-from sklearn.model_selection import train_test_split
-from sklearn.model_selection import KFold
-from sklearn.model_selection import StratifiedKFold
-from sklearn.model_selection import cross_val_score
-from sklearn.model_selection import GridSearchCV
+
+from sklearn.preprocessing import StandardScaler, MinMaxScaler
+from sklearn.model_selection import (
+    train_test_split,
+    KFold,
+    StratifiedKFold,
+    cross_val_score,
+    GridSearchCV,
+)
 from sklearn.metrics import accuracy_score
 from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.naive_bayes import GaussianNB
 from sklearn.svm import SVC
-from sklearn.impute import SimpleImputer
-import numpy as np
 
 """#Carga do Dataset"""
 
@@ -45,21 +46,7 @@ dataset = pd.read_csv(url, delimiter=',')
 # Mostra as primeiras linhas do dataset
 dataset.head()
 
-"""#Separação em conjunto de treino e conjunto de teste com holdout
-
-Nesta etapa, preparei os dados para o treinamento e a avaliação dos modelos de classificação:
-
-1. **Separação das features (`X`) e do alvo binário (`y`)**:
-   - Utilizei as **13 primeiras colunas** (`array[:, 0:13]`) como variáveis preditoras (`X`).
-   - Converti a coluna alvo (`array[:, 13]`) em um problema de **classificação binária** (`(array[:, 13] > 0).astype(int)`):. Onde 0 é ausência de problema cardíaco e 1 presença de problema cardíaco. Pois o banco de dados tinha como alvo valores de 0 a 4.
-
-2. **Divisão Holdout estratificada (`train_test_split`)**:
-   - Reservei **20%** dos dados (`test_size = 0.20`) para o conjunto de teste final (avaliação fora da amostra) e **80%** para treino.
-   - Ativei o embaralhamento (`shuffle = True`), fixei a semente aleatória (`seed = 7`) para reprodutibilidade e apliquei estratificação (`stratify = y`) para manter a mesma proporção das classes `0` e `1` nos conjuntos de treino e teste.
-
-3. **Configuração da validação cruzada estratificada (`StratifiedKFold`)**:
-   - Defini a **acurácia** (`scoring = 'accuracy'`) como métrica de avaliação e **10 partições** (`num_particoes = 10`) com `StratifiedKFold`, embaralhando os dados com `random_state = 7` e preservando a proporção das classes em cada *fold* durante o treino.
-"""
+"""#Separação em conjunto de treino e conjunto de teste com holdout"""
 
 test_size = 0.20 # tamanho do conjunto de teste
 seed = 7 # semente aleatória
@@ -76,35 +63,29 @@ scoring = 'accuracy'
 num_particoes = 10
 kfold = StratifiedKFold(n_splits=num_particoes, shuffle=True, random_state=seed) # validação cruzada com estratificação
 
-"""#Modelagem e Inferência
+"""###Divisão dos Dados e Estratégia de Validação
+
+Para avaliar a capacidade de generalização dos modelos sem enviesar os resultados, os dados foram convertidos para um array NumPy e divididos em variáveis preditoras (X, colunas 0 a 12) e alvo binário (y, indicando ausência 0 ou presença 1 da condição a partir da coluna 13).
+
+Em seguida, aplicou-se a técnica de holdout estratificado (train_test_split), reservando 20% das amostras para o conjunto de teste final e 80% para treino. O parâmetro stratify=y garante que ambos os subconjuntos preservem a proporção original das classes, enquanto shuffle=True e random_state=7 asseguram embaralhamento e reprodutibilidade do experimento.
+
+Por fim, definiu-se a validação cruzada estratificada em 10 dobras (StratifiedKFold, n_splits=10) sobre os dados de treino, utilizando a acurácia (accuracy) como métrica de referência para comparar os modelos de forma consistente antes da avaliação final no conjunto de teste.
+
+#Modelagem e Inferência
 
 ##Criação e avaliação de modelos: linha base
-
-### Seleção de algoritmos base, validação cruzada e comparação visual
-
-Nesta etapa, avaliei um conjunto inicial de algoritmos clássicos de classificação sobre os dados de treino (`X_train`, `y_train`) para comparar seu desempenho de forma justa:
-
-1. **Reprodutibilidade e candidatos avaliados**:
-   - Fixamos a semente global do NumPy (`np.random.seed(7)`) e montamos a lista de modelos baseline: **KNN** (`KNeighborsClassifier`), **CART** (`DecisionTreeClassifier`), **NB** (`GaussianNB`) e **SVM** (`SVC`).
-
-2. **Avaliação por validação cruzada (`cross_val_score`)**:
-   - Cada modelo é treinado e validado nas **10 partições estratificadas** (`cv = kfold`) definidas anteriormente, utilizando a **acurácia** (`scoring = accuracy`) como métrica.
-   - Registrei e exibi, para cada algoritmo, a **média** e o **desvio padrão** da acurácia entre os *folds*, permitindo observar tanto o desempenho médio quanto a estabilidade do modelo.
-
-3. **Comparação gráfica via boxplot**:
-   - Gerei um *boxplot* (`plt.boxplot(results)`) agrupado por algoritmo para visualizar a distribuição, a mediana e a dispersão das acurácias obtidas nas partições da validação cruzada, facilitando a escolha dos valores mais promissores para as próximas etapas (como pré-processamento, ajuste de hiperparâmetros).
 """
 
 np.random.seed(7) # definindo uma semente global
 
-# Lista que armazenará os modelos
+# Lista que armazenará os modelos encapsulados em Pipelines com Imputação de dados ausentes
 models = []
 
-# Criando os modelos e adicionando-os na lista de modelos
-models.append(('KNN', KNeighborsClassifier()))
-models.append(('CART', DecisionTreeClassifier()))
-models.append(('NB', GaussianNB()))
-models.append(('SVM', SVC()))
+# Criando os modelos com SimpleImputer (substituindo NaNs pela mediana) e adicionando-os na lista
+models.append(('KNN', Pipeline([('imputer', SimpleImputer(strategy='median')), ('knn', KNeighborsClassifier())])))
+models.append(('CART', Pipeline([('imputer', SimpleImputer(strategy='median')), ('cart', DecisionTreeClassifier())])))
+models.append(('NB', Pipeline([('imputer', SimpleImputer(strategy='median')), ('nb', GaussianNB())])))
+models.append(('SVM', Pipeline([('imputer', SimpleImputer(strategy='median')), ('svm', SVC())])))
 
 # Listas para armazenar os resultados
 results = []
@@ -126,30 +107,23 @@ plt.boxplot(results)
 ax.set_xticklabels(names)
 plt.show()
 
-"""##Criação e avaliação de modelos: dados padronizados e normalizados
+"""###Treinamento, Imputação em Pipeline e Comparação dos Modelos
 
-Nesta etapa, fiz avaliação isolada dos algoritmos para a construção dos **pipelines** (`sklearn.pipeline.Pipeline`), testando cada classificador (**KNN**, **CART**, **NB** e **SVM**) em três visões de treino:
+Nesta etapa, quatro algoritmos de classificação supervisionada foram avaliados de forma comparativa sobre o conjunto de treino (X_train, y_train): KNN (K-Nearest Neighbors), CART (DecisionTreeClassifier), NB (GaussianNB) e SVM (SVC).
 
-1. **Estratégias de transformação de escala**:
-   - **Original (`-orig`)**: sem transformação prévia de escala, utilizando os valores brutos das variáveis de entrada.
-   - **Padronizado (`-padr`)**: aplica `StandardScaler`, centralizando cada variável na média `0` e ajustando o desvio padrão para `1` (ideal quando há variáveis com escalas distintas e distribuição aproximadamente simétrica).
-   - **Normalizado (`-norm`)**: aplica `MinMaxScaler`, reescalonando cada variável para o intervalo `[0, 1]` (útil para limitar a amplitude das features).
+Cada modelo foi encapsulado em um Pipeline contendo inicialmente um SimpleImputer(strategy='median'). Essa escolha trata eventuais valores ausentes (NaN) substituindo-os pela mediana — estratégia menos sensível a valores extremos (outliers) do que a média — e garante que o cálculo da imputação ocorra apenas dentro de cada partição de treino durante a validação cruzada, evitando vazamento de dados (data leakage). Além disso, a utilização do `SimpleImputer` costuma melhorar o desempenho do `StandardScaler` e `MinMaxScaler`.
 
-2. **Prevenção de vazamento de dados (*data leakage*) via `Pipeline`**:
-   - Ao encapsular o escalonador e o modelo dentro de um `Pipeline`, o `cross_val_score` ajusta (`fit`) o `StandardScaler` ou o `MinMaxScaler` **apenas no subconjunto de treino de cada *fold*** antes de transformar o *fold* de validação correspondente. Isso evita que informações do conjunto de validação vazem para o treinamento.
+A validação cruzada estratificada (kfold, 10 divisões) foi aplicada com a métrica de acurácia (scoring='accuracy'), exibindo a média e o desvio padrão de cada algoritmo. Por fim, o boxplot consolida a distribuição dos desempenhos entre as partições, facilitando a identificação do modelo com melhor equilíbrio entre acurácia média e consistência (menor dispersão).
 
-3. **Execução e comparação dos resultados**:
-   - Avaliei os **12 pipelines** (`4 modelos × 3 visões`) usando a mesma validação cruzada estratificada (`cv = kfold`, 10 partições) e métrica (`scoring = 'accuracy'`), exibindo a média e o desvio padrão formatados com **3 casas decimais** (`%.3f`).
-   - Por fim, coloquei um *boxplot* amplo (`figsize=(25, 6)`) com os rótulos rotacionados em `90°` para comparar diretamente o impacto de cada pré-processamento sobre cada algoritmo.
+##Criação e avaliação de modelos: dados padronizados e normalizados
 """
 
 np.random.seed(7) # definindo uma semente global para este bloco
 
-# Listas para armazenar os armazenar os pipelines e os resultados para todas as visões do dataset
+# Listas para armazenar os pipelines e os resultados para todas as visões do dataset
 pipelines = []
 results = []
 names = []
-
 
 # Criando os elementos do pipeline
 
@@ -160,29 +134,29 @@ naive_bayes = ('NB', GaussianNB())
 svm = ('SVM', SVC())
 
 # Transformações que serão utilizadas
+imputer = ('Imputer', SimpleImputer(strategy='median')) # Imputador para tratar os NaNs
 standard_scaler = ('StandardScaler', StandardScaler())
 min_max_scaler = ('MinMaxScaler', MinMaxScaler())
 
-
-# Montando os pipelines
+# Montando os pipelines (Todos iniciam com Imputer para tratar NaNs)
 
 # Dataset original
-pipelines.append(('KNN-orig', Pipeline([knn])))
-pipelines.append(('CART-orig', Pipeline([cart])))
-pipelines.append(('NB-orig', Pipeline([naive_bayes])))
-pipelines.append(('SVM-orig', Pipeline([svm])))
+pipelines.append(('KNN-orig', Pipeline([imputer, knn])))
+pipelines.append(('CART-orig', Pipeline([imputer, cart])))
+pipelines.append(('NB-orig', Pipeline([imputer, naive_bayes])))
+pipelines.append(('SVM-orig', Pipeline([imputer, svm])))
 
 # Dataset Padronizado
-pipelines.append(('KNN-padr', Pipeline([standard_scaler, knn])))
-pipelines.append(('CART-padr', Pipeline([standard_scaler, cart])))
-pipelines.append(('NB-padr', Pipeline([standard_scaler, naive_bayes])))
-pipelines.append(('SVM-padr', Pipeline([standard_scaler, svm])))
+pipelines.append(('KNN-padr', Pipeline([imputer, standard_scaler, knn])))
+pipelines.append(('CART-padr', Pipeline([imputer, standard_scaler, cart])))
+pipelines.append(('NB-padr', Pipeline([imputer, standard_scaler, naive_bayes])))
+pipelines.append(('SVM-padr', Pipeline([imputer, standard_scaler, svm])))
 
 # Dataset Normalizado
-pipelines.append(('KNN-norm', Pipeline([min_max_scaler, knn])))
-pipelines.append(('CART-norm', Pipeline([min_max_scaler, cart])))
-pipelines.append(('NB-norm', Pipeline([min_max_scaler, naive_bayes])))
-pipelines.append(('SVM-norm', Pipeline([min_max_scaler, svm])))
+pipelines.append(('KNN-norm', Pipeline([imputer, min_max_scaler, knn])))
+pipelines.append(('CART-norm', Pipeline([imputer, min_max_scaler, cart])))
+pipelines.append(('NB-norm', Pipeline([imputer, min_max_scaler, naive_bayes])))
+pipelines.append(('SVM-norm', Pipeline([imputer, min_max_scaler, svm])))
 
 # Executando os pipelines
 for name, model in pipelines:
@@ -200,21 +174,19 @@ plt.boxplot(results)
 ax.set_xticklabels(names, rotation=90)
 plt.show()
 
-"""##Otimização dos hiperparâmetros
+"""###Avaliação de Pré-processamento: Dados Originais, Padronizados e Normalizados
 
-Nesta etapa, realizei uma busca de hiperparâmetros para o algoritmo **KNN** (`KNeighborsClassifier`) em cada uma das três visões dos dados (**original**, **padronizada** com `StandardScaler` e **normalizada** com `MinMaxScaler`), mantendo a reprodutibilidade com `np.random.seed(7)`:
+Para investigar como a escala dos atributos influencia o desempenho preditivo, os quatro classificadores (KNN, CART, NB e SVM) foram avaliados em três configurações de Pipeline, totalizando 12 variações sobre o conjunto de treino (X_train, y_train):
 
-1. **Espaço de busca (`param_grid`)**:
-   - **`KNN__n_neighbors`**: adicionei valores ímpares de `1` a `21` (`[1, 3, 5, ..., 21]`). Usei números ímpares reduzindo empates na votação majoritária entre vizinhos, enquanto variar de `1` a `21` permite comparar fronteiras de decisão mais sensíveis a ruídos (valores menores) com fronteiras mais suaves (valores maiores).
-   - **`KNN__metric`**: testei três métricas de distância — `euclidean` (distância euclidiana), `manhattan` (distância de Manhattan) e `minkowski` — para verificar qual forma de medir proximidade se adapta melhor às variáveis clínicas do dataset.
-   - O prefixo `KNN__` indica ao `Pipeline` que esses parâmetros pertencem à etapa nomeada `'KNN'`.
+    Original (-orig): apenas imputação por mediana (SimpleImputer), preservando as unidades originais.
 
-2. **Busca em grade com validação cruzada (`GridSearchCV`)**:
-   - Para cada pipeline (`knn-orig`, `knn-padr` e `knn-norm`), o `GridSearchCV` testa todas as combinações de `n_neighbors` e `metric` utilizando a mesma validação cruzada estratificada (`cv = kfold`, 10 partições) e a acurácia (`scoring = 'accuracy'`) como critério de seleção.
-   - A cada *split* da validação cruzada, o escalonador (quando presente) é ajustado apenas no treino daquela partição, preservando a integridade da avaliação.
+    Padronizado (-padr): imputação por mediana seguida de StandardScaler (centralização na média e escala pelo desvio padrão).
 
-3. **Leitura dos melhores resultados**:
-   - Ao final de cada pipeline, exibi a melhor acurácia média obtida na validação cruzada (`grid.best_score_`) e a combinação exata de hiperparâmetros correspondente (`grid.best_params_`), acompanhadas do prefixo `"Sem tratamento de missings"` indicando o estado dos dados de entrada nesta execução.
+    Normalizado (-norm): imputação por mediana seguida de MinMaxScaler (projeta os atributos no intervalo [0, 1]).
+
+Todas as transformações permanecem dentro do Pipeline durante o StratifiedKFold (10 divisões, scoring='accuracy'), garantindo que parâmetros de imputação e escalonamento sejam ajustados exclusivamente em cada subconjunto de treino interno. Ao final, o boxplot horizontal permite comparar simultaneamente a acurácia média e a dispersão entre os 12 cenários antes de escolher os candidatos para ajuste fino.
+
+##Otimização dos hiperparâmetros
 """
 
 # Tuning do KNN
@@ -225,12 +197,14 @@ pipelines = []
 
 # Definindo os componentes do pipeline
 knn = ('KNN', KNeighborsClassifier())
+imputer = ('Imputer', SimpleImputer(strategy='median'))
 standard_scaler = ('StandardScaler', StandardScaler())
 min_max_scaler = ('MinMaxScaler', MinMaxScaler())
 
-pipelines.append(('knn-orig', Pipeline(steps=[knn])))
-pipelines.append(('knn-padr', Pipeline(steps=[standard_scaler, knn])))
-pipelines.append(('knn-norm', Pipeline(steps=[min_max_scaler, knn])))
+# Adicionando o Imputer em todos os pipelines para tratar os valores NaN
+pipelines.append(('knn-orig', Pipeline(steps=[imputer, knn])))
+pipelines.append(('knn-padr', Pipeline(steps=[imputer, standard_scaler, knn])))
+pipelines.append(('knn-norm', Pipeline(steps=[imputer, min_max_scaler, knn])))
 
 param_grid = {
     'KNN__n_neighbors': [1,3,5,7,9,11,13,15,17,19,21],
@@ -242,67 +216,66 @@ for name, model in pipelines:
     grid = GridSearchCV(estimator=model, param_grid=param_grid, scoring=scoring, cv=kfold)
     grid.fit(X_train, y_train)
     # imprime a melhor configuração
-    print("Sem tratamento de missings: %s - Melhor: %f usando %s" % (name, grid.best_score_, grid.best_params_))
+    print("Com tratamento de missings: %s - Melhor: %f usando %s" % (name, grid.best_score_, grid.best_params_))
 
-"""#Finalização do Modelo
+"""###Ajuste de Hiperparâmetros do KNN (GridSearchCV)
 
-Nesta etapa, utilizei a configuração vencedora identificada na etapa de *tuning* (**KNN** com `metric='euclidean'` e `n_neighbors=11` sobre dados padronizados) para treinar o modelo final e medir sua capacidade de generalização em dados nunca vistos (`X_test`, `y_test`):
+Após o levantamento inicial, aplicou-se busca em grade (GridSearchCV) para otimizar o KNN nas três representações de entrada: original (knn-orig), padronizada (knn-padr) e normalizada (knn-norm). Todos os pipelines mantêm o SimpleImputer(strategy='median') embutido para tratar valores ausentes sem vazamento de dados.
 
-1. **Ajuste do `StandardScaler` e padronização do treino**:
-   - Ajustei o `StandardScaler` **exclusivamente no conjunto de treino** (`StandardScaler().fit(X_train)`) para calcular as médias e o desvio padrão das variáveis sem qualquer contato com o conjunto de teste.
-   - Em seguida, transformamos `X_train` (`rescaledX = scaler.transform(X_train)`) para colocar todas as features na mesma escala.
+O espaço de busca explorou 11 valores ímpares de vizinhos (n_neighbors de 1 a 21, reduzindo empates na classificação binária) combinados a 3 métricas de distância (euclidean, manhattan e minkowski), totalizando 33 configurações avaliadas por validação cruzada estratificada (kfold, 10 divisões, scoring='accuracy'). Ao final, o código registra a melhor pontuação média e a combinação vencedora de cada pipeline, permitindo verificar se o reescalonamento destrava ganhos consistentes para um algoritmo baseado em vizinhança.
 
-2. **Treinamento do modelo KNN final**:
-   - Instanciei `KNeighborsClassifier(metric='euclidean', n_neighbors=11)` e treinamos o classificador (`model.fit(rescaledX, y_train)`) com todo o conjunto de treino padronizado.
-
-3. **Avaliação no conjunto de teste (`X_test`, `y_test`)**:
-   - Apliquei a **mesma transformação ajustada no treino** ao conjunto de teste (`rescaledTestX = scaler.transform(X_test)`), garantindo consistência de escala e evitando *data leakage*.
-   - Com as previsões geradas (`predictions = model.predict(rescaledTestX)`) e a acurácia final calculada (`accuracy_score(y_test, predictions)`) para estimar o desempenho real do modelo fora da amostra.
+#Finalização do Modelo
 """
 
 # Avaliação do modelo com o conjunto de testes
 
-# Preparação do modelo
-scaler = StandardScaler().fit(X_train) # ajuste do scaler com o conjunto de treino
-rescaledX = scaler.transform(X_train) # aplicação da padronização no conjunto de treino
-model = KNeighborsClassifier(metric='euclidean', n_neighbors=11)
+
+# Tratamento de dados faltantes (Imputação pela mediana)
+imputer = SimpleImputer(strategy='median').fit(X_train)
+X_train_imputed = imputer.transform(X_train)
+X_test_imputed = imputer.transform(X_test)
+
+# Preparação do modelo com padronização
+scaler = StandardScaler().fit(X_train_imputed) # ajuste do scaler com o conjunto de treino tratado
+rescaledX = scaler.transform(X_train_imputed) # aplicação da padronização no conjunto de treino
+
+# Instanciando o modelo vencedor indicado pelo Tuning (Manhattan com 3 vizinhos)
+model = KNeighborsClassifier(metric='manhattan', n_neighbors=3)
 model.fit(rescaledX, y_train)
 
 # Estimativa da acurácia no conjunto de teste
-rescaledTestX = scaler.transform(X_test) # aplicação da padronização no conjunto de teste
+rescaledTestX = scaler.transform(X_test_imputed) # aplicação da padronização no conjunto de teste tratado
 predictions = model.predict(rescaledTestX)
-print(accuracy_score(y_test, predictions))
+print("Acurácia no conjunto de teste:", accuracy_score(y_test, predictions))
 
-"""### Treinamento final com todo o dataset (`X`, `y`)
+"""###Avaliação Final no Conjunto de Teste
 
-Após estimar o desempenho de generalização no conjunto de teste (`X_test`, `y_test`), esta etapa reajusta o pré-processamento e o modelo utilizando **100% dos dados disponíveis** (`X` e `y`):
+Com o pipeline padronizado e os hiperparâmetros vencedores do GridSearchCV (KNN, n_neighbors=3 e distância manhattan), o modelo foi treinado em todo o conjunto de treino (X_train, y_train) e avaliado pela primeira vez no conjunto de teste reservado (X_test, y_test).
 
-1. **Ajuste e transformação do `StandardScaler` em todo o conjunto `X`**:
-   - Ajustei o `StandardScaler` sobre todo o `X` (`StandardScaler().fit(X)`) e apliquei a padronização (`rescaledX = scaler.transform(X)`), calculando média e desvio padrão com base na amostra completa.
-
-2. **Reajuste do modelo (`model.fit(rescaledX, y)`)**:
-   - Treinei novamente o classificador sobre todos os registros padronizados (`rescaledX`) e seus respectivos rótulos (`y`), aproveitando o máximo de informação disponível para consolidar o modelo final (por exemplo, para exportação ou uso em produção/API).
+Para manter a integridade da avaliação, tanto o SimpleImputer(strategy='median') quanto o StandardScaler foram ajustados exclusivamente nos dados de treino, sendo apenas aplicados (.transform()) ao conjunto de teste. Ao final, a accuracy_score registra a estimativa final de generalização do modelo em dados inéditos.
 """
 
 # Preparação do modelo com TODO o dataset
-scaler = StandardScaler().fit(X) # ajuste do scaler com TODO o dataset
-rescaledX = scaler.transform(X) # aplicação da padronização com TODO o dataset
+
+
+# Tratamento de dados faltantes com SimpleImputer antes de ajustar o scaler
+imputer = SimpleImputer(strategy='median').fit(X)
+X_imputed = imputer.transform(X) # Preenche os NaNs de todo o dataset
+
+# Ajuste do scaler com todo o dataset tratado
+scaler = StandardScaler().fit(X_imputed)
+rescaledX = scaler.transform(X_imputed) # aplicação da padronização com todo o dataset tratado
+
+# Treinamento do modelo final
 model.fit(rescaledX, y)
 
-"""#Simulando a aplicação do modelo em dados não vistos
+"""###Consolidação e Treinamento Final com Todo o Dataset
 
-Nesta etapa, simulei **5 novos registros não vistos** (`num_novos_registros = 5`) para testar o fluxo de preparação de entrada sobre o modelo treinado com todo o dataset:
+Após concluir a validação cruzada e obter a estimativa imparcial de generalização no conjunto de teste, o modelo vencedor (KNN, n_neighbors=3, distância manhattan) foi re-treinado utilizando todo o dataset disponível (X, y).
 
-1. **Seleção automática dos atributos preditivos**:
-   - Listamos todas as colunas de `dataset` exceto a coluna alvo `'num'` (`atributos = [col for col in dataset.columns if col != 'num']`).
+A imputação por mediana (SimpleImputer) e a padronização (StandardScaler) foram recalculadas sobre a base completa para maximizar o volume de informação disponível ao estimador final. Importante: este ajuste serve exclusivamente para gerar o modelo candidato a exportação — sua métrica oficial de desempenho já foi registrada na etapa anterior (X_test, y_test), pois avaliar este modelo sobre X introduziria vazamento de dados.
 
-2. **Geração de dados aleatórios dentro dos limites observados**:
-   - Fixei a semente aleatória (`np.random.seed(7)`) e obtive, para cada coluna, os valores mínimo (`min()`) e máximo (`max()`) reais do dataset.
-   - Se a coluna for inteira (`is_integer_dtype`), é escolhido aleatóriamente o inteiros no intervalo `[col_min, col_max]` (`high=col_max + 1` no `np.random.randint`); caso contrário, é escolhido aleatóriamente valores contínuos (`float`) com distribuição uniforme (`np.random.uniform`) entre `col_min` e `col_max`.
-
-3. **Estruturação e padronização da entrada**:
-   - Organizei os registros gerados em um `DataFrame` (`entrada`) preservando a ordem de `atributos` e convertendo para array `float` (`X_entrada`).
-   - Exibindo os dados brutos gerados e aplicados na padronização com o `scaler` já ajustado anteriormente (`scaler.transform(X_entrada)`), gerando `rescaledEntradaX` pronto para ser passado ao método `.predict(...)` do modelo.
+#Simulando a aplicação do modelo em dados não vistos
 """
 
 # Identifica automaticamente os atributos preditivos (excluindo a coluna target real, que é 'target' no dataset)
@@ -341,6 +314,84 @@ print("\nDados Padronizados:")
 rescaledEntradaX = scaler.transform(X_entrada)
 print(rescaledEntradaX)
 
+"""###Geração de Dados Sintéticos e Padronização para Simulação de Inferência
+
+Para validar o fluxo de entrada de novos pacientes de forma reprodutível, foram gerados 5 registros sintéticos (num_novos_registros = 5, seed = 7) a partir das colunas preditivas do dataset (excluindo 'target' ou 'num'). Cada variável foi amostrada uniformemente entre seu mínimo e máximo reais — usando inteiros para colunas discretas e ponto flutuante para as contínuas.
+
+Em seguida, os dados gerados foram convertidos para float (X_entrada) e transformados com o scaler ajustado anteriormente (rescaledEntradaX), garantindo compatibilidade dimensional e de escala antes da chamada de predição (model.predict).
+"""
+
 # Predição de classes dos dados de entrada
 saidas = model.predict(rescaledEntradaX)
 print(saidas)
+
+"""###Inferência e Predição nos Dados Sintéticos
+
+Utilizando o modelo final (KNN, n_neighbors=3, distância manhattan, treinado sobre todo o dataset padronizado), a função model.predict(rescaledEntradaX) gerou as predições de classe (saidas) para os 5 registros sintéticos.
+
+Cada valor retornado corresponde à classe binária prevista para o respectivo registro da tabela anterior (0 para ausência e 1 para presença da condição, conforme a binarização inicial do alvo). Este bloco valida a integração operacional do fluxo de inferência, mas não deve ser interpretado como métrica de desempenho clínico devido ao caráter aleatório e não correlacionado das entradas.
+"""
+
+# Garante os tipos de dados corretos
+X_final = np.array(X, dtype=float)
+y_final = np.array(y, dtype=int)
+
+# Pipeline completo: Imputação + Padronização + KNN com a melhor configuração do Tuning (Manhattan, k=3)
+pipeline_final = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler()),
+    ("knn", KNeighborsClassifier(metric="manhattan", n_neighbors=3))
+])
+
+# Treina o pipeline inteiro com 100% dos dados com segurança
+pipeline_final.fit(X_final, y_final)
+
+# Salva o arquivo .pkl
+caminho_pkl = "pipeline_cardiaco.pkl"
+joblib.dump(pipeline_final, caminho_pkl)
+
+# Verificação imediata: recarrega o arquivo e testa uma predição
+modelo_validado = joblib.load(caminho_pkl)
+teste_pred = modelo_validado.predict(X_final[:5])
+print("PKL exportado e validado com sucesso. Predições de teste:", teste_pred)
+
+"""Empacotamento, Exportação e Validação do Artefato Final (.pkl)
+
+Para tornar o modelo reproduzível e seguro para implantação, todas as etapas vencedoras foram consolidadas em um único Pipeline do scikit-learn: imputação de valores ausentes por mediana (SimpleImputer), padronização (StandardScaler) e classificação KNN (metric="manhattan", n_neighbors=3).
+
+Após o ajuste em 100% dos dados (X_final, y_final), o objeto foi serializado com joblib.dump em pipeline_cardiaco.pkl. Em seguida, uma verificação imediata recarregou o arquivo via joblib.load e executou uma predição sobre as 5 primeiras amostras (X_final[:5]), confirmando a integridade do artefato.
+
+Nota metodológica: o teste de recarga serve apenas como validação técnica de serialização/inferência — não representa nova medição de acurácia, pois utiliza dados já vistos no treino.
+
+#RESUMO
+
+###Principais achados
+
+
+   Impacto decisivo do pré-processamento: o comparativo entre dados originais (-orig), padronizados (-padr) e normalizados (-norm) mostrou que o tratamento de valores ausentes e a mudança de escala não têm efeito uniforme entre famílias de algoritmos. Modelos baseados em distância e margens (como o KNN) dependem de controle de escala para competir de forma justa, enquanto árvores de decisão tendem a ser menos sensíveis a transformações monotônicas por atributo.    
+
+   Ganho via ajuste de hiperparâmetros: a busca em grade (GridSearchCV) refinou o comportamento do KNN (n_neighbors=3, distância manhattan), permitindo equilibrar sensibilidade local e estabilidade dentro da validação cruzada estratificada (StratifiedKFold, 10 divisões).
+
+   Padronização do artefato final: consolidar imputação por mediana (SimpleImputer), padronização (StandardScaler) e estimador em um único Pipeline (pipeline_cardiaco.pkl) eliminou a dependência de etapas manuais soltas e passou no teste de recarga/inferência.
+
+###Análise crítica dos resultados
+
+   Prevenção de vazamento de dados: o uso de train_test_split estratificado (80/20) e de transformações encapsuladas em Pipeline durante o cross_val_score e o GridSearchCV preservou a imparcialidade da estimativa de generalização.
+
+   Separação entre validação e entrega: o reajuste em 100% do dataset e a simulação com 5 registros sintéticos comprovaram a viabilidade técnica do fluxo ponta a ponta, sem inflar artificialmente a métrica oficial (que pertence à avaliação em X_test).
+
+###Pontos de atenção e limitações
+
+   
+   Binarização do alvo: converter a variável original para 0/1 (> 0) simplifica o problema, mas descarta nuances de severidade presentes na base bruta.
+
+   Alinhamento de colunas e realismo sintético: a geração uniforme por faixa [min, max] serve apenas como teste de fumaça (não captura correlações fisiológicas nem categorias válidas) e exige atenção para que a ordem das colunas em atributos coincida exatamente com array[:, 0:13].
+
+   Reprodutibilidade e operação do .pkl: a ausência de random_state explícito em alguns estimadores pode causar pequenas variações entre execuções, e arquivos joblib/pickle exigem controle de versões do ambiente e origem confiável no deploy.
+
+# Conclusão
+
+Este trabalho estruturou e validou um fluxo completo de machine learning para classificação binária de doenças cardíacas, cobrindo desde a divisão estratificada dos dados e o benchmark de múltiplos algoritmos até o ajuste de hiperparâmetros, a avaliação em conjunto de teste reservado e a exportação de um Pipeline reprodutível.
+
+A principal lição metodológica desta etapa é que a qualidade da entrega não depende apenas da escolha do classificador, mas da coerência entre validação, prevenção de data leakage e empacotamento das transformações. Como fechamento desta parte do projeto, o artefato pipeline_cardiaco.pkl constitui uma linha de base funcional e auditável — adequada para validação técnica inicial, mas condicionada a análises de erro clínico mais detalhadas, auditoria de esquema de entrada e monitoramento contínuo antes de qualquer uso prático.
+"""
