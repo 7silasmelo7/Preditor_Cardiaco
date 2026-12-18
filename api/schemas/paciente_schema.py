@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 class PacienteSchema(BaseModel):
     """Define como um novo paciente a ser avaliado deve ser representado."""
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="ignore")
 
     age: Optional[float] = None
     sex: Optional[float] = None
@@ -28,7 +28,7 @@ class PacienteSchema(BaseModel):
             return data
         normalizado = {}
         for chave, valor in data.items():
-            if valor == "":
+            if isinstance(valor, str) and valor.strip() == "":
                 normalizado[chave] = None
             else:
                 normalizado[chave] = valor
@@ -45,11 +45,23 @@ class PacienteSchema(BaseModel):
             return False, f"Payload inválido: {exc}", None
 
     def to_model_dict(self) -> dict[str, Optional[float]]:
+        FEATURE_KEYS = [
+            "age",
+            "sex",
+            "cp",
+            "trestbps",
+            "chol",
+            "fbs",
+            "restecg",
+            "thalach",
+            "exang",
+            "oldpeak",
+            "slope",
+            "ca",
+            "thal",
+        ]
         dump = self.model_dump(exclude_none=False)
-        # Remove campos auxiliares de busca/exclusão se vierem no mesmo objeto
-        dump.pop("id", None)
-        dump.pop("nome", None)
-        return dump
+        return {k: dump.get(k) for k in FEATURE_KEYS}
 
 
 class PacienteBuscaSchema(BaseModel):
@@ -85,6 +97,25 @@ class ListaPacientesSchema(BaseModel):
     pacientes: List[PacienteViewSchema]
 
 
+def _extrair_nome(origem: Any) -> Optional[str]:
+    if isinstance(origem, dict):
+        for chave in ("nome", "name"):
+            valor = origem.get(chave)
+            if valor is not None:
+                texto = str(valor).strip()
+                if texto:
+                    return texto
+        return None
+
+    for atributo in ("nome", "name"):
+        valor = getattr(origem, atributo, None)
+        if valor is not None:
+            texto = str(valor).strip()
+            if texto:
+                return texto
+    return None
+
+
 def apresenta_paciente(paciente: Any) -> dict:
     """Retorna uma representação do paciente seguindo o padrão PacienteViewSchema."""
     if isinstance(paciente, dict):
@@ -93,7 +124,7 @@ def apresenta_paciente(paciente: Any) -> dict:
             features = {
                 k: v
                 for k, v in paciente.items()
-                if k not in {"id", "nome", "previsao", "diagnostico_binario"}
+                if k not in {"id", "nome", "name", "previsao", "diagnostico_binario"}
             }
         previsao = int(paciente.get("previsao", 0))
         diagnostico = paciente.get("diagnostico_binario") or (
@@ -103,7 +134,7 @@ def apresenta_paciente(paciente: Any) -> dict:
         )
         return {
             "id": paciente.get("id"),
-            "nome": paciente.get("nome"),
+            "nome": _extrair_nome(paciente),
             "previsao": previsao,
             "diagnostico_binario": diagnostico,
             "features": features,
@@ -117,7 +148,7 @@ def apresenta_paciente(paciente: Any) -> dict:
     )
     return {
         "id": getattr(paciente, "id", None),
-        "nome": getattr(paciente, "nome", None),
+        "nome": _extrair_nome(paciente),
         "previsao": previsao,
         "diagnostico_binario": diagnostico,
         "features": getattr(paciente, "features", {}) or {},
