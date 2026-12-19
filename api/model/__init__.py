@@ -1,21 +1,17 @@
-import os
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy_utils import create_database, database_exists
-
-from model.base import Base
+from model.avaliador import Avaliador
+from model.base import Base, DATABASE_URL, SessionLocal, engine, init_db
+from model.modelo import ModeloCardiaco
 from model.paciente import Paciente
+from model.preprocessador import PreProcessador
 
-db_path = "database/"
-if not os.path.exists(db_path):
-    os.makedirs(db_path)
-
-db_url = f"sqlite:///{db_path}db.sqlite3"
-engine = create_engine(db_url, echo=False)
-
-Session = sessionmaker(bind=engine)
-
-if not database_exists(engine.url):
-    create_database(engine.url)
-
-Base.metadata.create_all(engine)
+__all__ = [
+    "Avaliador",
+    "Base",
+    "DATABASE_URL",
+    "ModeloCardiaco",
+    "Paciente",
+    "PreProcessador",
+    "SessionLocal",
+    "engine",
+    "init_db",
+]
