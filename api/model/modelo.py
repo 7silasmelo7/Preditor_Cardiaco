@@ -1,5 +1,27 @@
+import pickle
+from pathlib import Path
+import joblib
 import pandas as pd
 from model.preprocessador import PreProcessador
+
+
+class Model:
+    @staticmethod
+    def carrega_modelo(path: str | Path):
+        """Carrega um modelo serializado (.pkl) via joblib (com fallback para pickle)."""
+        caminho = Path(path)
+        if not caminho.is_absolute():
+            # Resolve relativo à pasta api/ caso o pytest seja executado da raiz do repositório
+            base_dir = Path(__file__).resolve().parent.parent
+            candidato = base_dir / caminho
+            if candidato.exists():
+                caminho = candidato
+
+        try:
+            return joblib.load(caminho)
+        except Exception:
+            with open(caminho, "rb") as file:
+                return pickle.load(file)
 
 
 class ModeloCardiaco:

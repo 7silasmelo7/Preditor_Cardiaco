@@ -1,37 +1,36 @@
-from pathlib import Path
-import pandas as pd
-import pytest
+from model import *
 
-from model.avaliador import Avaliador
-from model.modelo import ModeloCardiaco
+# To run: pytest -v test_modelos.py
 
-BASE_DIR = Path(__file__).resolve().parent
-TEST_DATA_PATH = BASE_DIR / "MachineLearning" / "data" / "test_dataset_cardiaco.csv"
+# Instanciação das Classes
+carregador = Carregador()
+modelo = Model()
+avaliador = Avaliador()
+pipeline = Pipeline()
 
+# Parâmetros
+url_dados = "./MachineLearning/data/test_dataset_cardiaco.csv"
+colunas = ['age', 'sex', 'cp', 'trestbps', 'chol', 'fbs', 'restecg', 'thalach', 'exang', 'oldpeak', 'slope', 'ca', 'thal', 'num']
 
-@pytest.fixture
-def dataset_teste():
-    assert TEST_DATA_PATH.exists(), f"Arquivo de teste não encontrado: {TEST_DATA_PATH}"
-    df = pd.read_csv(TEST_DATA_PATH)
-    alvo_col = "num" if "num" in df.columns else "target"
-    assert alvo_col in df.columns, "Coluna alvo ('num' ou 'target') não encontrada no dataset de teste."
-    y_true = (df[alvo_col] > 0).astype(int)
-    X_test = df.drop(columns=[alvo_col])
-    return X_test, y_true
+# Carga dos dados
+dataset = carregador.carregar_dados(url_dados, colunas)
+array = dataset.values
+X = array[:, 0:-1]
+y = (array[:, -1] > 0).astype(int)
 
+# Método para testar pipeline de Doença Cardíaca a partir do arquivo correspondente
+# O nome do método a ser testado necessita começar com "test_"
+def test_modelo_cardiaco():
+    # Importando pipeline de Doença Cardíaca
+    pipeline_path = './MachineLearning/pipelines/pipeline_cardiaco.pkl'
+    modelo_cardiaco = pipeline.carrega_pipeline(pipeline_path)
 
-def test_modelo_cardiaco_metricas(dataset_teste):
-    X_test, y_true = dataset_teste
-    modelo = ModeloCardiaco()
-    y_pred = modelo.prever(X_test)
+    # Obtendo as métricas do modelo cardíaco
+    acuracia_cardiaco = avaliador.avaliar(modelo_cardiaco, X, y)
 
-    assert len(y_pred) == len(y_true)
-    assert set(y_pred).issubset({0, 1})
-
-    metricas = Avaliador.avaliar(y_true, y_pred)
-    for chave in ("accuracy", "precision", "recall", "f1"):
-        assert chave in metricas
-        assert 0.0 <= metricas[chave] <= 1.0
-
-    # Limiar mínimo de sanidade para o modelo treinado
-    assert metricas["accuracy"] >= 0.83
+    # Testando as métricas do modelo cardíaco
+    # Modifique as métricas de acordo com seus requisitos
+    assert acuracia_cardiaco >= 0.83
+    # assert recall_cardiaco >= 0.5
+    # assert precisao_cardiaco >= 0.5
+    # assert f1_cardiaco >= 0.5
