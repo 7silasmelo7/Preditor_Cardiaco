@@ -34,4 +34,4 @@ def test_modelo_cardiaco_metricas(dataset_teste):
         assert 0.0 <= metricas[chave] <= 1.0
 
     # Limiar mínimo de sanidade para o modelo treinado
-    assert metricas["accuracy"] >= 0.70
+    assert metricas["accuracy"] >= 0.83
