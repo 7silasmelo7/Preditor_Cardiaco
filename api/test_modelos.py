@@ -1,6 +1,6 @@
 from model import *
 
-# To run: pytest -v test_modelos.py
+# To run: pytest -v -s test_modelos.py
 
 # Instanciação das Classes
 carregador = Carregador()
@@ -19,18 +19,21 @@ X = array[:, 0:-1]
 y = (array[:, -1] > 0).astype(int)
 
 # Método para testar pipeline de Doença Cardíaca a partir do arquivo correspondente
-# O nome do método a ser testado necessita começar com "test_"
 def test_modelo_cardiaco():
-    # Importando pipeline de Doença Cardíaca
-    pipeline_path = './MachineLearning/pipelines/pipeline_cardiaco.pkl'
-    modelo_cardiaco = pipeline.carrega_pipeline(pipeline_path)
+    pipelines = {
+        "Pipeline Cardíaco (Final)": "./MachineLearning/pipelines/pipeline_cardiaco.pkl",
+        # Se tiver exportado outros pipelines para essa pasta, basta descomentar abaixo:
+        # "Pipeline Original": "./MachineLearning/pipelines/pipeline_orig.pkl",
+        # "Pipeline Padronizado": "./MachineLearning/pipelines/pipeline_padr.pkl",
+        # "Pipeline Normalizado": "./MachineLearning/pipelines/pipeline_norm.pkl",
+    }
 
-    # Obtendo as métricas do modelo cardíaco
-    acuracia_cardiaco = avaliador.avaliar(modelo_cardiaco, X, y)
+    print("\n================ RESULTADOS DOS PIPELINES ================")
+    for nome, pipeline_path in pipelines.items():
+        modelo_cardiaco = pipeline.carrega_pipeline(pipeline_path)
+        acuracia_cardiaco = avaliador.avaliar(modelo_cardiaco, X, y)
 
-    # Testando as métricas do modelo cardíaco
-    # Modifique as métricas de acordo com seus requisitos
-    assert acuracia_cardiaco >= 0.83
-    # assert recall_cardiaco >= 0.5
-    # assert precisao_cardiaco >= 0.5
-    # assert f1_cardiaco >= 0.5
+        print(f"{nome:<28} -> Acurácia: {acuracia_cardiaco * 100:.2f}%")
+
+        assert acuracia_cardiaco >= 0.83
+    print("==========================================================")
